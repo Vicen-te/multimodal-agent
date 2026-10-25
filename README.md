@@ -154,8 +154,8 @@ enabled:
 | Metric | Result |
 |--------|--------|
 | Cases | 20 (6 docs, 6 image, 3 both, 2 no-tool, 3 adversarial) |
-| Routing accuracy | 95% |
-| Exact routing (no extra tools) | 90% |
+| Tool routing, lenient (expected tools were called) | 95% (19/20) |
+| Exact routing (used set equals expected set) | 90% (18/20) |
 | Average answer score | 5.00 / 5 |
 | Citation integrity | 20/20 clean, from 17/20 before reflection |
 | Answers reviewed / rewritten | 90% / 15% |
