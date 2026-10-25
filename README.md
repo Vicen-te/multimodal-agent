@@ -157,7 +157,7 @@ enabled:
 | Tool routing, lenient (expected tools were called) | 95% (19/20) |
 | Exact routing (used set equals expected set) | 90% (18/20) |
 | Average answer score | 5.00 / 5 |
-| Citation integrity | 20/20 clean, from 17/20 before reflection |
+| Citation integrity | Clean in all 20 cases (10 of them with retrieval), from 17/20 before reflection |
 | Answers reviewed / rewritten | 90% / 15% |
 | Negative controls | 2/2 failing, as designed |
 
