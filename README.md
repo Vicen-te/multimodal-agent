@@ -161,6 +161,9 @@ enabled:
 | Answers reviewed / rewritten | 90% / 15% |
 | Negative controls | 2/2 failing, as designed |
 
+The hosted Space runs on the Gemini backend, not Ollama, and has not been evaluated;
+every number above comes from the local Qwen models (`qwen3.5:4b` and `qwen3-vl:8b`).
+
 The full per-case output of that run (routes, tool calls, citation checks, scores before and
 after reflection, and every answer) is committed as [`eval_results.md`](eval_results.md).
 
