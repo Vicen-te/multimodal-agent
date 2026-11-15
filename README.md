@@ -27,7 +27,7 @@ A multimodal LLM agent that reasons over **images** and **documentation**. Uploa
 an image, ask a question, or both, and the agent decides whether to analyze the
 image, search the docs, or both, then reflects on its answer before sending it.
 
-> **Live demo:** deploy your own in minutes with the [Hugging Face Spaces](#deploy-to-hugging-face-spaces) steps below.
+> **Live demo:** [huggingface.co/spaces/Vicen-te/multimodal-agent](https://huggingface.co/spaces/Vicen-te/multimodal-agent) (Gemini backend, see below). To deploy your own, follow the [Hugging Face Spaces](#deploy-to-hugging-face-spaces) steps.
 
 It combines three areas in one system:
 
