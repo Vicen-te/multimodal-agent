@@ -51,4 +51,6 @@ class HybridStore:
             return []
         scores = self._bm25.get_scores(tokenize(query))
         top = np.argsort(scores)[::-1][:k]
-        return [(int(i), float(scores[i])) for i in top]
+        # A chunk sharing no term with the query scores 0. Returning it would
+        # hand it a rank, and RRF scores ranks: noise would look like a match.
+        return [(int(i), float(scores[i])) for i in top if scores[i] > 0]

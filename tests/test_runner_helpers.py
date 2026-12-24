@@ -35,3 +35,13 @@ def test_initial_state_prepends_system_and_appends_question():
     assert isinstance(state["messages"][-1], HumanMessage)
     assert state["messages"][-1].content == "what is rrf"
     assert state["reflections"] == 0
+
+
+def test_history_keeps_the_text_of_block_content():
+    # Shapes Gradio 6 produces: a multimodal turn, and a normalised text block.
+    history = [
+        {"role": "user", "content": [{"path": "img.png"}, "my name is Ana"]},
+        {"role": "assistant", "content": [{"type": "text", "text": "hello Ana"}]},
+        {"role": "user", "content": [{"path": "only-a-file.png"}]},
+    ]
+    assert [m.content for m in _history_to_messages(history)] == ["my name is Ana", "hello Ana"]

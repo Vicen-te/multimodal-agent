@@ -119,7 +119,8 @@ every case is answerable cannot tell a grounded agent from a confident one. Two
 negative controls go further: they are impossible by design -- a house drawing
 whose image is deliberately withheld, a deployment guide the corpus does not
 contain -- and are reported outside the headline metrics, where failing is the
-correct outcome and a passing control would flag a lenient judge. It
+correct outcome. They are a weak check for now: their rubrics tell the judge that
+the case must score 1, so a low score does not prove that the judge is strict. It
 measures **tool routing
 accuracy** (did the agent pick the right tool?), **exact routing** (did it also
 avoid calling tools it did not need?), **answer quality** (LLM-as-judge against a
@@ -156,10 +157,10 @@ enabled:
 | Cases | 20 (6 docs, 6 image, 3 both, 2 no-tool, 3 adversarial) |
 | Tool routing, lenient (expected tools were called) | 95% (19/20) |
 | Exact routing (used set equals expected set) | 90% (18/20) |
-| Average answer score | 5.00 / 5 |
+| Average answer score | 5.00 / 5 (the judge is the same `qwen3.5:4b` that answers, one pass) |
 | Citation integrity | Clean in all 20 cases (10 of them with retrieval), from 17/20 before reflection |
 | Answers reviewed / rewritten | 90% / 15% |
-| Negative controls | 2/2 failing, as designed |
+| Negative controls | 2/2 failing, with a rubric that asks for it |
 
 The hosted Space runs on the Gemini backend, not Ollama, and has not been evaluated;
 every number above comes from the local Qwen models (`qwen3.5:4b` and `qwen3-vl:8b`).
@@ -248,7 +249,6 @@ multimodal_agent/
 app.py                 # Gradio frontend (HF Spaces entry point)
 data/eval/             # eval cases + sample image generator
 tests/                 # offline unit tests (stubbed models)
-COMMITS.md             # the commit-by-commit build guide
 ```
 
 ## Stack

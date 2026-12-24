@@ -1,4 +1,6 @@
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langgraph.errors import GraphRecursionError
 
 from multimodal_agent.agent.graph import (
     _parse_reflection,
@@ -186,3 +188,41 @@ def test_direct_answer_without_tools_skips_reflection():
     result = graph.invoke(_state("hi"))
     assert result["messages"][-1].content == "hello, how can I help?"
     assert result["reflections"] == 0
+
+
+def test_cited_ids_ignores_code_and_links():
+    answer = (
+        "See [doc]. Type it as `list[str]` or messages: list[str], read the "
+        "[docs](https://example.com).\n```python\nx: dict[ghost] = [ghost]\n```"
+    )
+    assert cited_ids(answer) == {"doc"}
+
+
+def test_cited_ids_splits_a_combined_citation():
+    assert cited_ids("both agree [langgraph, hybrid-search]") == {"langgraph", "hybrid-search"}
+
+
+def test_parse_reflection_reads_a_quoted_false():
+    assert _parse_reflection('{"sufficient": "false", "critique": "fix"}') == (False, "fix")
+
+
+def test_endless_tool_calls_stop_at_the_step_limit():
+    graph = _graph([_tool_call("SearchDocs", "q", f"c{i}") for i in range(100)])
+    with pytest.raises(GraphRecursionError):
+        graph.invoke(_state("q"))
+
+
+def test_a_failing_tool_does_not_end_the_turn():
+    class BrokenVision:
+        def describe(self, image, query):
+            raise ConnectionError("secret-key refused")
+
+    model = FakeChat(
+        [_tool_call("AnalyzeImage", "what", "c1"), AIMessage(content="vision is unavailable")]
+    )
+    graph = build_agent(model, BrokenVision(), _retriever(), enable_reflection=False)
+    result = graph.invoke(_state("what is this", image="aGk="))
+    assert result["messages"][-1].content == "vision is unavailable"
+    tool_text = result["messages"][-2].content
+    assert "AnalyzeImage failed (ConnectionError)" in tool_text
+    assert "secret-key" not in tool_text

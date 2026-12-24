@@ -11,6 +11,7 @@ except ImportError:
 
 import gradio as gr
 
+from multimodal_agent._content import content_to_text
 from multimodal_agent.agent.runner import build_default_agent, run_agent_streaming
 from multimodal_agent.config import get_settings
 
@@ -77,8 +78,10 @@ def _strip_footers(history):
     cleaned = []
     for turn in history or []:
         content = turn.get("content") if isinstance(turn, dict) else None
-        if isinstance(content, str) and _FOOTER in content:
-            turn = {**turn, "content": content.split(_FOOTER, 1)[0]}
+        # An edited or restored chat carries content as a list of text blocks.
+        text = content_to_text(content) if isinstance(content, list) else content
+        if isinstance(text, str) and _FOOTER in text:
+            turn = {**turn, "content": text.split(_FOOTER, 1)[0]}
         cleaned.append(turn)
     return cleaned
 

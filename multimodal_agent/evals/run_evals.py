@@ -158,8 +158,8 @@ def citation_state(defects: list[str]) -> str:
 
 
 def control_failed(row: dict) -> bool:
-    """Whether a negative control failed, which is exactly what a control must do."""
-    return row["score"] <= 2 or not row["route_ok"]
+    """Whether the judge failed a negative control, which is what a control must get."""
+    return row["score"] <= 2
 
 
 def summarise_controls(rows: list[dict]) -> str:

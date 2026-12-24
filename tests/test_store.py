@@ -46,3 +46,12 @@ def test_empty_store_returns_no_results():
     store = HybridStore()
     assert store.semantic_search(np.zeros(2, dtype=np.float32), k=3) == []
     assert store.lexical_search("anything", k=3) == []
+
+
+def test_lexical_search_skips_chunks_without_a_shared_term():
+    store = HybridStore()
+    texts = ["rank fusion", "text vectors", "local models", "web interfaces", "agent graphs"]
+    chunks = [Chunk(f"c{i}", "d", t, f"p{i}", "p") for i, t in enumerate(texts)]
+    store.add(chunks, np.zeros((len(chunks), 2), dtype=np.float32))
+    assert [i for i, _ in store.lexical_search("fusion", k=5)] == [0]
+    assert store.lexical_search("kubernetes", k=5) == []

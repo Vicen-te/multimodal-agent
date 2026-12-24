@@ -16,10 +16,19 @@ from .tools import TOOLS, AnalyzeImage, SearchDocs
 
 REVISION_PREFIX = "Revise your previous answer."
 
-# A citation is a bracketed source slug like [langgraph] or [hybrid-search]. It
-# must start with a letter so list indices or code like [0] are never mistaken
-# for a source id.
-_CITATION_RE = re.compile(r"\[([a-z][a-z0-9._-]+)\]", re.IGNORECASE)
+# A citation is a bracketed source slug like [langgraph], or several separated by
+# commas. It must start with a letter so list indices like [0] are never mistaken
+# for a source id, and it must not be glued to a word (list[str]) or followed by a
+# link target ([docs](https://...)).
+_SLUG = r"[a-z][a-z0-9._-]+"
+_CITATION_RE = re.compile(rf"(?<!\w)\[({_SLUG}(?:\s*,\s*{_SLUG})*)\](?!\()", re.IGNORECASE)
+
+# Brackets inside code are code, not citations.
+_CODE_RE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
+
+# Upper bound on graph steps per question. LangGraph's own default is high enough
+# that a model stuck calling tools would keep spending calls for a long time.
+RECURSION_LIMIT = 25
 
 
 def format_chunks(chunks: list[Chunk]) -> str:
@@ -39,7 +48,10 @@ def _parse_reflection(content: str) -> tuple[bool, str]:
         data = json.loads(content[start : end + 1])
     except json.JSONDecodeError:
         return True, ""
-    return bool(data.get("sufficient", True)), str(data.get("critique", ""))
+    sufficient = data.get("sufficient", True)
+    if isinstance(sufficient, str):  # "false" is a truthy string
+        sufficient = sufficient.strip().lower() != "false"
+    return bool(sufficient), str(data.get("critique", ""))
 
 
 def _last_question(messages: list) -> str:
@@ -54,7 +66,12 @@ def _last_question(messages: list) -> str:
 
 def cited_ids(answer: str) -> set[str]:
     """Extract the source ids the answer cites in square brackets."""
-    return {match.lower() for match in _CITATION_RE.findall(answer)}
+    prose = _CODE_RE.sub(" ", answer)
+    return {
+        slug.strip().lower()
+        for group in _CITATION_RE.findall(prose)
+        for slug in group.split(",")
+    }
 
 
 def _gather_grounding(messages: list) -> tuple[str | None, str | None]:
@@ -145,18 +162,27 @@ def build_agent(
         for call in last.tool_calls:
             name = call["name"]
             args = call.get("args", {})
-            if name == AnalyzeImage.__name__:
-                image = state.get("image")
-                if not image:
-                    content = "No image was provided by the user."
+            try:
+                if name == AnalyzeImage.__name__:
+                    image = state.get("image")
+                    if not image:
+                        content = "No image was provided by the user."
+                    else:
+                        content = vision_model.describe(image, args.get("query", ""))
+                elif name == SearchDocs.__name__:
+                    chunks = retriever.search(args.get("query", ""))
+                    retrieved_ids.extend(chunk.doc_id for chunk in chunks)
+                    content = format_chunks(chunks)
                 else:
-                    content = vision_model.describe(image, args.get("query", ""))
-            elif name == SearchDocs.__name__:
-                chunks = retriever.search(args.get("query", ""))
-                retrieved_ids.extend(chunk.doc_id for chunk in chunks)
-                content = format_chunks(chunks)
-            else:
-                content = f"Unknown tool: {name}"
+                    content = f"Unknown tool: {name}"
+            except Exception as exc:
+                # One broken tool must not take the whole turn down. Only the error
+                # type goes to the model: the message may carry a key or an address.
+                print(f"[tool] {name} failed: {type(exc).__name__}", flush=True)
+                content = (
+                    f"{name} failed ({type(exc).__name__}) and returned nothing. "
+                    "Tell the user it is unavailable; do not guess its result."
+                )
             results.append(
                 ToolMessage(content=content, name=name, tool_call_id=call["id"])
             )
@@ -235,4 +261,4 @@ def build_agent(
         )
     graph.add_conditional_edges("agent", route_after_agent, agent_routes)
 
-    return graph.compile()
+    return graph.compile().with_config(recursion_limit=RECURSION_LIMIT)

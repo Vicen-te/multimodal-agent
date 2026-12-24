@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import zlib
+
 import numpy as np
 
 from multimodal_agent.rag.chunking import Chunk
@@ -33,7 +35,7 @@ class StubEmbedder:
         vectors = np.zeros((len(texts), self.dim), dtype=np.float32)
         for row, text in enumerate(texts):
             for token in text.lower().split():
-                vectors[row, hash(token) % self.dim] += 1.0
+                vectors[row, zlib.crc32(token.encode()) % self.dim] += 1.0
         norms = np.linalg.norm(vectors, axis=1, keepdims=True)
         norms[norms == 0] = 1.0
         return vectors / norms

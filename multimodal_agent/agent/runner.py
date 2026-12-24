@@ -69,6 +69,10 @@ def _history_to_messages(history: Optional[Iterable]) -> list:
             role, content = turn.get("role"), turn.get("content")
         else:
             role, content = turn
+        # Gradio 6 sends a multimodal user turn as a list of blocks (files and
+        # text); keep its text, or the model never sees what the user said.
+        if isinstance(content, list):
+            content = content_to_text(content)
         if not isinstance(content, str) or not content:
             continue
         if role == "user":
